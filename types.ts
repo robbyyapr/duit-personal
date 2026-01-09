@@ -66,6 +66,15 @@ export interface Investment {
   color: string;
 }
 
+export interface ScannedReceipt {
+  merchant: string;
+  date: string;
+  amount: number;
+  category: string;
+  items: string[];
+  confidence: number;
+}
+
 export interface DashboardData {
   totalBalance: number;
   monthlyIncome: number;

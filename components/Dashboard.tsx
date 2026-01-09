@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { 
   Wallet, TrendingUp, TrendingDown, PiggyBank, 
   CreditCard, Activity, Search, Bell, Menu, Sparkles, RefreshCw,
-  AlertTriangle, CheckCircle, Info, X, LogOut, Settings, User, Sliders
+  AlertTriangle, CheckCircle, Info, X, LogOut, Settings, User, Sliders, ScanLine
 } from 'lucide-react';
 import { generateMockData, formatCurrency, generateNotifications } from '../services/mockData';
 import { getFinancialInsights } from '../services/geminiService';
-import { DashboardData, Notification, Goal } from '../types';
+import { DashboardData, Notification, Goal, Transaction } from '../types';
 import { SummaryCard } from './SummaryCard';
 import { DailyTrendChart, CategoryPieChart, IncomeExpenseBar } from './Charts';
 import { TelegramGuide } from './TelegramGuide';
@@ -15,6 +15,7 @@ import { BudgetView } from './BudgetView';
 import { GoalsView } from './GoalsView';
 import { InvestmentsView } from './InvestmentsView';
 import { SettingsView } from './SettingsView';
+import { ReceiptScannerModal } from './ReceiptScannerModal';
 
 interface DashboardProps {
   onLogout: () => void;
@@ -34,6 +35,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   // Settings State
   const [showInvestments, setShowInvestments] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  
+  // Scanner State
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
 
@@ -108,6 +112,39 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     });
   };
 
+  const handleAddTransaction = (newTx: Partial<Transaction>) => {
+    if (!data) return;
+    
+    const tx: Transaction = {
+        id: `tx-scan-${Date.now()}`,
+        date: newTx.date || 'Today',
+        amount: newTx.amount || 0,
+        category: newTx.category || 'Others',
+        description: newTx.description || 'Scanned Receipt',
+        account: newTx.account || 'Cash',
+        type: newTx.type || 'expense'
+    };
+
+    setData({
+        ...data,
+        recentTransactions: [tx, ...data.recentTransactions],
+        allTransactions: [tx, ...data.allTransactions],
+        monthlyExpense: data.monthlyExpense + tx.amount,
+        totalBalance: data.totalBalance - tx.amount
+    });
+
+    // Add notification
+    const notif: Notification = {
+        id: `notif-${Date.now()}`,
+        title: 'Receipt Scanned',
+        message: `Successfully added ${formatCurrency(tx.amount)} for ${tx.description}`,
+        type: 'success',
+        timestamp: 'Just now',
+        isRead: false
+    };
+    setNotifications([notif, ...notifications]);
+  };
+
   const handleToggleInvestments = (show: boolean) => {
       setShowInvestments(show);
       if (!show && activeTab === 'Investments') {
@@ -124,6 +161,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   return (
     <div className="min-h-screen bg-background text-gray-100 flex flex-col md:flex-row font-sans relative">
       
+      {/* Scanner Modal */}
+      <ReceiptScannerModal 
+        isOpen={isScannerOpen} 
+        onClose={() => setIsScannerOpen(false)} 
+        onSave={handleAddTransaction} 
+      />
+
       {/* Mobile Sidebar Overlay */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
@@ -235,6 +279,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4 z-20">
+            {/* Scan Receipt Button */}
+            <button 
+              onClick={() => setIsScannerOpen(true)}
+              className="hidden sm:flex items-center gap-2 px-3 py-2 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-lg hover:bg-indigo-500/20 transition-all text-sm font-medium"
+            >
+               <ScanLine size={16} />
+               Scan Receipt
+            </button>
+
             <button 
               onClick={() => loadData(true)} 
               disabled={isRefreshing}
@@ -335,6 +388,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                                      className="hidden" 
                                  />
                              </label>
+
+                             {/* Mobile Scan Button */}
+                             <button 
+                                onClick={() => { setIsScannerOpen(true); setIsProfileMenuOpen(false); }}
+                                className="sm:hidden w-full flex items-center justify-between p-2 hover:bg-gray-800/50 rounded-lg transition-colors group text-left"
+                             >
+                                 <div className="flex items-center gap-2">
+                                     <ScanLine size={14} className="text-gray-400 group-hover:text-primary transition-colors" />
+                                     <span className="text-sm text-gray-300 group-hover:text-white">Scan Receipt</span>
+                                 </div>
+                             </button>
 
                              <div className="my-1 border-t border-gray-700/50"></div>
                              
