@@ -1,0 +1,5 @@
+{
+  "name": "duit - Personal Finance Dashboard",
+  "description": "A high-end, read-only personal finance dashboard visualized from Telegram bot interactions. Features AI-driven insights and comprehensive data visualization.",
+  "requestFramePermissions": []
+}
